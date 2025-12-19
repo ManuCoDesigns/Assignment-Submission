@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Files - Secure File Hosting</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #222;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+    th {
+      background-color: #222;
+      color: white;
+    }
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+    .btn {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      color: white;
+    }
+    .download-btn {
+      background-color: #2e7d32;
+    }
+    .delete-btn {
+      background-color: #c62828;
+    }
+    .logout-btn {
+      background-color: #1565c0;
+      float: right;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>My Uploaded Files</h1>
+  <button class="btn logout-btn" onclick="logout()">Logout</button>
+  <table id="filesTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>File Name</th>
+        <th>Privacy</th>
+        <th>Size (KB)</th>
+        <th>Uploaded At</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="fileList"></tbody>
+  </table>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+
+    async function fetchMyFiles() {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        alert('Please log in first.');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/my-files`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to fetch files');
+
+        const tbody = document.getElementById('fileList');
+        tbody.innerHTML = '';
+
+        if (data.files.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6">No files uploaded yet.</td></tr>';
+          return;
+        }
+
+        data.files.forEach(file => {
+          const tr = document.createElement('tr');
+          const sizeKB = (file.size_bytes / 1024).toFixed(1);
+
+          // Create secure download URL
+          const token = localStorage.getItem('token');
+          const downloadURL = `${API_URL}/files/${file.id}/download?token=${token}`;
+
+          tr.innerHTML = `
+            <td>${file.id}</td>
+            <td>${file.original_name}</td>
+            <td>${file.privacy}</td>
+            <td>${sizeKB}</td>
+            <td>${new Date(file.uploaded_at).toLocaleString()}</td>
+            <td>
+              <button class="btn download-btn" onclick="downloadFile('${downloadURL}')">Download</button>
+              <button class="btn delete-btn" onclick="deleteFile(${file.id})">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error(err);
+        alert('Error loading files');
+      }
+    }
+
+    function downloadFile(url) {
+      window.location.href = url; // open file directly
+    }
+
+    async function deleteFile(id) {
+      const token = localStorage.getItem('token');
+      if (!confirm('Are you sure you want to delete this file?')) return;
+
+      try {
+        const res = await fetch(`${API_URL}/files/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Delete failed');
+        alert('File deleted successfully');
+        fetchMyFiles();
+      } catch (err) {
+        console.error(err);
+        alert('Error deleting file');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = 'login.html';
+    }
+
+    // Load files on page load
+    fetchMyFiles();
+  </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Login - Secure File Hosting</title>
+  <link rel="stylesheet" href="/frontend/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Login</h1>
+      <div id="msg" class="small"></div>
+      <label>Email</label>
+      <input id="email" type="email">
+      <label>Password</label>
+      <input id="password" type="password">
+      <button id="loginBtn">Login</button>
+      <div style="margin-top:10px;">
+        <a href="/frontend/register.html">Create an account</a>
+      </div>
+      <div style="margin-top:10px;">
+        <a href="/frontend/downloads.html" class="small">View public downloads</a>
+      </div>
+    </div>
+  </div>
+<script>
+const apiBase = '/api';
+const msg = document.getElementById('msg');
+document.getElementById('loginBtn').onclick = async () => {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  msg.textContent = '';
+  if (!email || !password) { msg.textContent = 'Please fill all fields'; return; }
+
+  try {
+    const res = await fetch(apiBase + '/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password })
+    });
+    const j = await res.json();
+    if (!res.ok) { msg.textContent = j.error || 'Login failed'; return; }
+    localStorage.setItem('token', j.token);
+    localStorage.setItem('user', JSON.stringify(j.user));
+    msg.textContent = 'Login successful. Redirecting to upload...';
+    setTimeout(()=> window.location = '/frontend/upload.html', 600);
+  } catch (e) {
+    msg.textContent = 'Network error';
+  }
+};
+</script>
+</body>
+</html>

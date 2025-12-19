@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Downloads - Secure File Hosting</title>
+  <link rel="stylesheet" href="/frontend/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="topnav">
+      <a href="/frontend/login.html">Login</a>
+      <a href="/frontend/register.html">Register</a>
+    </div>
+
+    <div class="card">
+      <h1>Public Downloads</h1>
+      <div id="msg" class="small"></div>
+      <table class="table" id="downloadsTable">
+        <thead><tr><th>File</th><th>Size</th><th>Uploaded</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+const apiBase = '/api';
+async function loadPublic() {
+  const msg = document.getElementById('msg'); msg.textContent = '';
+  try {
+    const res = await fetch(apiBase + '/public-files');
+    const j = await res.json();
+    if (!res.ok) { msg.textContent = j.error || 'Failed'; return; }
+    const tbody = document.querySelector('#downloadsTable tbody');
+    tbody.innerHTML = '';
+    j.files.forEach(f => {
+      const tr = document.createElement('tr');
+      const kb = (f.size_bytes/1024).toFixed(1) + ' KB';
+      const uploaded = new Date(f.uploaded_at).toLocaleString();
+      tr.innerHTML = `
+        <td>${f.original_name}</td>
+        <td>${kb}</td>
+        <td>${uploaded}</td>
+        <td><a href="/api/files/${f.id}/download" class="btn-secondary">Download</a></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (e) { msg.textContent = 'Network error'; }
+}
+
+loadPublic();
+</script>
+</body>
+</html>
